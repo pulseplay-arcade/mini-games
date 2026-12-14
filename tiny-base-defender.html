@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tiny Base Defender</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #070612;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 780px;
+      background: #0f0c24;
+      box-shadow: 0 0 40px rgba(240, 194, 123, 0.16);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stat-box {
+      background: rgba(15, 12, 36, 0.88);
+      border: 1px solid rgba(240, 194, 123, 0.38);
+      border-radius: 10px;
+      padding: 5px 9px;
+      min-width: 62px;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #f3c882;
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    #energy-val {
+      color: #00f0ff;
+    }
+
+    #hp-val {
+      color: #51cf66;
+    }
+
+    #sound-btn {
+      pointer-events: auto;
+      background: rgba(15, 12, 36, 0.92);
+      border: 1px solid rgba(240, 194, 123, 0.45);
+      color: #f3c882;
+      border-radius: 10px;
+      padding: 8px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #action-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 6;
+    }
+
+    .upgrade-btn {
+      flex: 1;
+      background: rgba(18, 15, 44, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .upgrade-btn span {
+      display: block;
+      font-size: 11px;
+      color: #00f0ff;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .upgrade-btn.repair {
+      border-color: rgba(81, 207, 102, 0.45);
+    }
+
+    .upgrade-btn.repair span {
+      color: #69db7c;
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 6, 18, 0.88);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      font-size: 29px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #f3c882;
+      text-shadow: 0 0 18px rgba(240, 194, 123, 0.6);
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      color: #c6bfd9;
+      line-height: 1.5;
+      max-width: 315px;
+      margin-bottom: 20px;
+    }
+
+    #final-stats {
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    #final-stats p {
+      font-size: 17px;
+      margin: 5px 0;
+      color: #ffffff;
+    }
+
+    #final-stats span {
+      color: #ffe600;
+      font-weight: 800;
+    }
+
+    #start-btn {
+      background: linear-gradient(135deg, #f3c882, #e8590c);
+      color: #090714;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(243, 200, 130, 0.45);
+    }
+
+    .controls-hint {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #968eb3;
+      line-height: 1.5;
+    }
+
+    #debug-err {
+      margin-top: 14px;
+      background: rgba(180, 20, 60, 0.92);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      max-width: 320px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="stat-box">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Energy</span>
+        <span class="stat-value" id="energy-val">40</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Base HP</span>
+        <span class="stat-value" id="hp-val">100</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="best-val">0</span>
+      </div>
+      <button id="sound-btn" type="button">SFX: ON</button>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="action-bar">
+      <button id="turret-btn" class="upgrade-btn" type="button">
+        + Auto-Turret
+        <span id="turret-cost">Cost: 35 ⚡</span>
+      </button>
+      <button id="repair-btn" class="upgrade-btn repair" type="button">
+        +25 Base HP
+        <span id="repair-cost">Cost: 30 ⚡</span>
+      </button>
+    </div>
+
+    <div id="overlay">
+      <h1 id="overlay-title">Tiny Base Defender</h1>
+      <p class="subtitle" id="overlay-desc">
+        Tap any lane to fire pulse blasts at invaders. Spend energy on <strong>Auto-Turrets</strong> and <strong>Base Repairs</strong>!
+      </p>
+      <div id="final-stats">
+        <p>Score: <span id="final-score">0</span></p>
+        <p>Wave Reached: <span id="final-wave">1</span></p>
+        <p>Best Score: <span id="final-best">0</span></p>
+      </div>
+      <button id="start-btn" type="button">Defend Base</button>
+      <div class="controls-hint">
+        Mobile: Tap Any Lane to Fire<br />
+        PC: Keys 1-4 or Click a Lane
+      </div>
+      <div id="debug-err"></div>
+    </div>
+  </div>
+
+  <script>
+    const debugErr = document.getElementById("debug-err");
+    function showError(msg) {
+      debugErr.style.display = "block";
+      debugErr.textContent = "JS Error: " + msg;
+    }
+
+    window.addEventListener("error", function (e) {
+      showError(e.message || "Script error");
+    });
+
+    let memoryBest = 0;
+    function loadBest() {
+      try {
+        return parseInt(window.localStorage.getItem("tiny_base_defender_best") || "0", 10) || 0;
+      } catch (_) {
+        return memoryBest;
+      }
+    }
+    function saveBest(val) {
+      memoryBest = val;
+      try {
+        window.localStorage.setItem("tiny_base_defender_best", String(val));
+      } catch (_) {}
+    }
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const wrapper = document.getElementById("game-wrapper");
+
+    const scoreEl = document.getElementById("score-val");
+    const energyEl = document.getElementById("energy-val");
+    const hpEl = document.getElementById("hp-val");
+    const bestEl = document.getElementById("best-val");
+    const turretBtn = document.getElementById("turret-btn");
+    const turretCostEl = document.getElementById("turret-cost");
+    const repairBtn = document.getElementById("repair-btn");
+    const repairCostEl = document.getElementById("repair-cost");
+
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayDesc = document.getElementById("overlay-desc");
+    const finalStats = document.getElementById("final-stats");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalWaveEl = document.getElementById("final-wave");
+    const finalBestEl = document.getElementById("final-best");
+    const startBtn = document.getElementById("start-btn");
+    const soundBtn = document.getElementById("sound-btn");
+
+    let width = 360;
+    let height = 640;
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(240, Math.round(rect.width || window.innerWidth || 360));
+      height = Math.max(360, Math.round(rect.height || window.innerHeight || 640));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", function () {
+      resizeCanvas();
+      if (!isRunning) draw();
+    });
+
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playTone(freq, endFreq, duration, type, volume) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(volume || 0.11, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    soundBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    });
+
+    const LANES = 4;
+    const MAX_HP = 100;
+
+    let bestScore = loadBest();
+    bestEl.textContent = String(bestScore);
+
+    let isRunning = false;
+    let score = 0;
+    let energy = 40;
+    let baseHp = 100;
+    let wave = 1;
+    let kills = 0;
+    let spawnTimer = 0;
+    let spawnInterval = 1.25;
+    let fireCooldown = 0;
+    let lastTime = 0;
+    let fallbackTimer = null;
+
+    let turrets = [false, false, false, false];
+    let turretTimers = [0, 0, 0, 0];
+    let bolts = [];
+    let enemies = [];
+    let particles = [];
+    let popups = [];
+
+    function getTurretCost() {
+      const count = turrets.filter(Boolean).length;
+      return 35 + count * 20;
+    }
+
+    function getRepairCost() {
+      return 30;
+    }
+
+    function getLaneX(lane) {
+      const pad = 18;
+      const laneW = (width - pad * 2) / LANES;
+      return pad + laneW * lane + laneW / 2;
+    }
+
+    function getBaseY() {
+      return height - 118;
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      energyEl.textContent = String(energy);
+      hpEl.textContent = String(Math.max(0, baseHp));
+      hpEl.style.color = baseHp > 50 ? "#51cf66" : baseHp > 25 ? "#ffe600" : "#ff4d6d";
+
+      const tCount = turrets.filter(Boolean).length;
+      const tCost = getTurretCost();
+      if (tCount >= LANES) {
+        turretCostEl.textContent = "MAXED (4/4)";
+        turretBtn.disabled = true;
+      } else {
+        turretCostEl.textContent = "Cost: " + tCost + " ⚡";
+        turretBtn.disabled = !isRunning || energy < tCost;
+      }
+
+      const rCost = getRepairCost();
+      repairCostEl.textContent = "Cost: " + rCost + " ⚡";
+      repairBtn.disabled = !isRunning || energy < rCost || baseHp >= MAX_HP;
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x: x, y: y, text: text, color: color, life: 1 });
+    }
+
+    function burstParticles(x, y, color, count) {
+      const total = count || 12;
+      for (let i = 0; i < total; i++) {
+        const a = (Math.PI * 2 * i) / total + Math.random() * 0.4;
+        const spd = 70 + Math.random() * 170;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 1,
+          color: color
+        });
+      }
+    }
+
+    function fireLane(lane, isAuto) {
+      if (!isRunning || lane < 0 || lane >= LANES) return;
+      if (!isAuto && fireCooldown > 0) return;
+      if (!isAuto) fireCooldown = 0.14;
+
+      bolts.push({
+        lane: lane,
+        x: getLaneX(lane),
+        y: getBaseY() - 18,
+        vy: isAuto ? -520 : -620,
+        damage: isAuto ? 1 : 2,
+        color: isAuto ? "#f3c882" : "#00f0ff"
+      });
+
+      if (!isAuto) {
+        playTone(580, 260, 0.08, "triangle", 0.09);
+      }
+    }
+
+    function buyTurret() {
+      if (!isRunning) return;
+      const cost = getTurretCost();
+      if (energy < cost) return;
+
+      const openLanes = [];
+      for (let i = 0; i < LANES; i++) {
+        if (!turrets[i]) openLanes.push(i);
+      }
+      if (!openLanes.length) return;
+
+      const chosen = openLanes[Math.floor(Math.random() * openLanes.length)];
+      energy -= cost;
+      turrets[chosen] = true;
+      turretTimers[chosen] = 0.2;
+      updateHud();
+
+      const tx = getLaneX(chosen);
+      const ty = getBaseY();
+      playTone(440, 880, 0.18, "triangle", 0.14);
+      burstParticles(tx, ty, "#f3c882", 16);
+      addPopup(tx, ty - 24, "TURRET ONLINE!", "#f3c882");
+    }
+
+    function buyRepair() {
+      if (!isRunning || baseHp >= MAX_HP) return;
+      const cost = getRepairCost();
+      if (energy < cost) return;
+
+      energy -= cost;
+      baseHp = Math.min(MAX_HP, baseHp + 25);
+      updateHud();
+
+      playTone(360, 720, 0.18, "sine", 0.14);
+      burstParticles(width / 2, getBaseY(), "#51cf66", 18);
+      addPopup(width / 2, getBaseY() - 26, "+25 SHIELD HP", "#69db7c");
+    }
+
+    function spawnEnemy() {
+      const lane = Math.floor(Math.random() * LANES);
+      const roll = Math.random();
+      let type = "grunt";
+      let hp = 2 + Math.floor(wave * 0.4);
+      let speed = Math.min(185, 68 + wave * 6);
+      let radius = 15;
+      let reward = 8;
+
+      if (wave >= 2 && roll < 0.22) {
+        type = "tank";
+        hp = 5 + Math.floor(wave * 0.9);
+        speed = Math.min(115, 44 + wave * 3.5);
+        radius = 20;
+        reward = 16;
+      } else if (wave >= 3 && roll > 0.78) {
+        type = "scout";
+        hp = 1 + Math.floor(wave * 0.25);
+        speed = Math.min(240, 108 + wave * 8);
+        radius = 12;
+        reward = 10;
+      }
+
+      enemies.push({
+        type: type,
+        lane: lane,
+        y: 68,
+        hp: hp,
+        maxHp: hp,
+        speed: speed,
+        radius: radius,
+        reward: reward
+      });
+    }
+
+    function endGame() {
+      isRunning = false;
+      stopLoops();
+      updateHud();
+      playTone(190, 52, 0.4, "sawtooth", 0.18);
+      burstParticles(width / 2, getBaseY(), "#ff2a85", 30);
+      draw();
+
+      if (score > bestScore) {
+        bestScore = score;
+        saveBest(bestScore);
+        bestEl.textContent = String(bestScore);
+      }
+
+      setTimeout(function () {
+        overlayTitle.textContent = "Base Breached!";
+        overlayDesc.textContent = "Deploy auto-turrets early to cover multiple lanes at once.";
+        finalScoreEl.textContent = String(score);
+        finalWaveEl.textContent = String(wave);
+        finalBestEl.textContent = String(bestScore);
+        finalStats.style.display = "block";
+        startBtn.textContent = "Defend Again";
+        overlay.classList.remove("hidden");
+      }, 340);
+    }
+
+    function update(dt) {
+      if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
+
+      wave = 1 + Math.floor(kills / 10);
+      spawnInterval = Math.max(0.46, 1.25 - (wave - 1) * 0.08);
+
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnEnemy();
+      }
+
+      // Auto-turrets fire periodically in their lane
+      for (let l = 0; l < LANES; l++) {
+        if (turrets[l]) {
+          turretTimers[l] -= dt;
+          if (turretTimers[l] <= 0) {
+            turretTimers[l] = 0.65;
+            fireLane(l, true);
+          }
+        }
+      }
+
+      // Update bolts
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        b.y += b.vy * dt;
+        if (b.y < 52) {
+          bolts.splice(i, 1);
+        }
+      }
+
+      const baseY = getBaseY();
+
+      // Update enemies & check projectile/base hits
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        en.y += en.speed * dt;
+        const ex = getLaneX(en.lane);
+
+        // Check projectile hits in same lane
+        let destroyed = false;
+        for (let j = bolts.length - 1; j >= 0; j--) {
+          const b = bolts[j];
+          if (b.lane === en.lane && Math.abs(b.y - en.y) < en.radius + 10) {
+            en.hp -= b.damage;
+            bolts.splice(j, 1);
+            burstParticles(ex, en.y, b.color, 6);
+
+            if (en.hp <= 0) {
+              destroyed = true;
+              kills += 1;
+              score += en.reward * 2;
+              energy += en.reward;
+              updateHud();
+              playTone(460, 740, 0.11, "sine", 0.12);
+              burstParticles(ex, en.y, "#ffe600", 14);
+              addPopup(ex, en.y - 10, "+" + en.reward + " ⚡", "#00f0ff");
+            } else {
+              playTone(260, 210, 0.05, "square", 0.07);
+            }
+            break;
+          }
+        }
+
+        if (destroyed) {
+          enemies.splice(i, 1);
+          continue;
+        }
+
+        // Reached base barrier
+        if (en.y + en.radius >= baseY) {
+          const dmg = en.type === "tank" ? 30 : 15;
+          baseHp -= dmg;
+          updateHud();
+          playTone(180, 90, 0.22, "sawtooth", 0.15);
+          burstParticles(ex, baseY, "#ff2a85", 16);
+          addPopup(ex, baseY - 18, "-" + dmg + " HP", "#ff4d6d");
+          enemies.splice(i, 1);
+
+          if (baseHp <= 0) {
+            endGame();
+            return;
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.5;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 38 * dt;
+        popups[i].life -= dt * 1.4;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, "#130f2e");
+      bgGrad.addColorStop(1, "#080714");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const pad = 18;
+      const laneW = (width - pad * 2) / LANES;
+      const baseY = getBaseY();
+
+      // Lane corridors
+      for (let l = 0; l < LANES; l++) {
+        const lx = pad + l * laneW;
+        ctx.fillStyle = l % 2 === 0 ? "rgba(255, 255, 255, 0.025)" : "rgba(255, 255, 255, 0.045)";
+        ctx.fillRect(lx + 2, 62, laneW - 4, baseY - 62);
+
+        // Turret emitter or manual pad at base of lane
+        const cx = getLaneX(l);
+        ctx.save();
+        ctx.fillStyle = turrets[l] ? "#f3c882" : "#253059";
+        ctx.strokeStyle = turrets[l] ? "#ffe600" : "#00f0ff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, baseY + 6, 14, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Base energy shield line
+      ctx.save();
+      ctx.shadowColor = baseHp > 35 ? "#51cf66" : "#ff4d6d";
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = baseHp > 35 ? "#51cf66" : "#ff4d6d";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, baseY + 6);
+      ctx.lineTo(width - pad, baseY + 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Wave indicator badge
+      ctx.fillStyle = "rgba(243, 200, 130, 0.7)";
+      ctx.font = "800 11px system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("WAVE " + wave, width - 20, 78);
+
+      // Pulse bolts
+      for (let i = 0; i < bolts.length; i++) {
+        const b = bolts[i];
+        ctx.save();
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - 3, b.y - 10, 6, 20);
+        ctx.restore();
+      }
+
+      // Invaders
+      for (let i = 0; i < enemies.length; i++) {
+        const en = enemies[i];
+        const ex = getLaneX(en.lane);
+        const col = en.type === "tank" ? "#ff6b35" : en.type === "scout" ? "#ae3ec9" : "#ff2a85";
+
+        ctx.save();
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(ex, en.y, en.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // HP bar for multi-hit enemies
+        if (en.maxHp > 1) {
+          const bw = en.radius * 1.8;
+          const pct = Math.max(0, en.hp / en.maxHp);
+          ctx.fillStyle = "rgba(0,0,0,0.6)";
+          ctx.fillRect(ex - bw / 2, en.y - en.radius - 8, bw, 4);
+          ctx.fillStyle = "#ffe600";
+          ctx.fillRect(ex - bw / 2, en.y - en.radius - 8, bw * pct, 4);
+        }
+        ctx.restore();
+      }
+
+      // Particles
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating popups
+      ctx.font = "800 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (let i = 0; i < popups.length; i++) {
+        const pop = popups[i];
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function stepFrame(now) {
+      if (!isRunning) return;
+      const currentNow = typeof now === "number" ? now : Date.now();
+      const rawDt = (currentNow - lastTime) / 1000;
+      const dt = Math.min(0.05, Math.max(0.004, isNaN(rawDt) ? 0.016 : rawDt));
+      lastTime = currentNow;
+
+      update(dt);
+      draw();
+    }
+
+    function rafLoop(timestamp) {
+      if (!isRunning) return;
+      stepFrame(timestamp);
+      if (isRunning) {
+        requestAnimationFrame(rafLoop);
+      }
+    }
+
+    function startLoops() {
+      stopLoops();
+      lastTime = performance.now();
+      requestAnimationFrame(rafLoop);
+      fallbackTimer = setInterval(function () {
+        if (!isRunning) return;
+        if (performance.now() - lastTime > 45) {
+          stepFrame(performance.now());
+        }
+      }, 25);
+    }
+
+    function stopLoops() {
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+
+    function resetGame() {
+      try {
+        debugErr.style.display = "none";
+        resizeCanvas();
+        score = 0;
+        energy = 40;
+        baseHp = 100;
+        wave = 1;
+        kills = 0;
+        spawnTimer = 0;
+        spawnInterval = 1.25;
+        fireCooldown = 0;
+        turrets = [false, false, false, false];
+        turretTimers = [0, 0, 0, 0];
+        bolts = [];
+        enemies = [];
+        particles = [];
+        popups = [];
+        overlay.classList.add("hidden");
+        isRunning = true;
+        updateHud();
+        spawnEnemy();
+        draw();
+        startLoops();
+      } catch (err) {
+        isRunning = false;
+        stopLoops();
+        overlay.classList.remove("hidden");
+        showError(err && err.message ? err.message : String(err));
+      }
+    }
+
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!isRunning) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const pad = 18;
+      const laneW = (width - pad * 2) / LANES;
+      const lane = Math.floor((x - pad) / laneW);
+      if (lane >= 0 && lane < LANES) {
+        fireLane(lane, false);
+      }
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key >= "1" && e.key <= "4" && isRunning) {
+        fireLane(parseInt(e.key, 10) - 1, false);
+      } else if ((e.key === " " || e.key === "Enter") && !isRunning && !overlay.classList.contains("hidden")) {
+        resetGame();
+      }
+    });
+
+    turretBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      buyTurret();
+    });
+
+    repairBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      buyRepair();
+    });
+
+    startBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    resizeCanvas();
+    updateHud();
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Lane Dodger</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #070913;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 780px;
+      background: #0b0f22;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.15);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stat-box {
+      background: rgba(11, 15, 34, 0.84);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+      padding: 6px 10px;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7ee8fa;
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    #combo-box {
+      border-color: rgba(255, 230, 0, 0.45);
+    }
+
+    #combo-val {
+      color: #ffe600;
+    }
+
+    #sound-btn {
+      pointer-events: auto;
+      background: rgba(11, 15, 34, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #00f0ff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #shield-banner {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 240, 255, 0.16);
+      border: 1px solid rgba(0, 240, 255, 0.65);
+      color: #8cf8ff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      display: none;
+      z-index: 5;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 9, 19, 0.86);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #00f0ff;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.7);
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      color: #b8c4e0;
+      line-height: 1.5;
+      max-width: 315px;
+      margin-bottom: 20px;
+    }
+
+    #final-stats {
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    #final-stats p {
+      font-size: 17px;
+      margin: 5px 0;
+      color: #ffffff;
+    }
+
+    #final-stats span {
+      color: #ff2a85;
+      font-weight: 800;
+    }
+
+    #start-btn {
+      background: linear-gradient(135deg, #00f0ff, #0080ff);
+      color: #050814;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+    }
+
+    .controls-hint {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #8492b4;
+      line-height: 1.5;
+    }
+
+    #debug-err {
+      margin-top: 14px;
+      background: rgba(180, 20, 60, 0.92);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      max-width: 320px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="stat-box">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score-val">0</span>
+      </div>
+      <div class="stat-box" id="combo-box">
+        <span class="stat-label">Combo</span>
+        <span class="stat-value" id="combo-val">x1</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="best-val">0</span>
+      </div>
+      <button id="sound-btn" type="button">SFX: ON</button>
+    </div>
+
+    <div id="shield-banner">Shield Active: <span id="shield-time">8.0</span>s</div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="overlay">
+      <h1 id="overlay-title">Neon Lane Dodger</h1>
+      <p class="subtitle" id="overlay-desc">
+        Collect yellow orbs to stack up to a <strong>x5 Combo</strong>, and grab cyan hexagons for an <strong>8s Energy Shield</strong>.
+      </p>
+      <div id="final-stats">
+        <p>Final Score: <span id="final-score">0</span></p>
+        <p>Max Combo: <span id="final-combo">x1</span></p>
+        <p>Best Score: <span id="final-best">0</span></p>
+      </div>
+      <button id="start-btn" type="button">Start Run</button>
+      <div class="controls-hint">
+        Mobile: Tap Left / Right or Swipe<br />
+        PC: Arrow Keys, A / D, or Click Left / Right
+      </div>
+      <div id="debug-err"></div>
+    </div>
+  </div>
+
+  <script>
+    const debugErr = document.getElementById("debug-err");
+    function showError(msg) {
+      debugErr.style.display = "block";
+      debugErr.textContent = "JS Error: " + msg;
+    }
+
+    window.addEventListener("error", function (e) {
+      showError(e.message || "Script error");
+    });
+
+    let memoryBest = 0;
+    function loadBest() {
+      try {
+        return parseInt(window.localStorage.getItem("neon_lane_dodger_best") || "0", 10) || 0;
+      } catch (_) {
+        return memoryBest;
+      }
+    }
+    function saveBest(val) {
+      memoryBest = val;
+      try {
+        window.localStorage.setItem("neon_lane_dodger_best", String(val));
+      } catch (_) {}
+    }
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const wrapper = document.getElementById("game-wrapper");
+
+    const scoreEl = document.getElementById("score-val");
+    const comboEl = document.getElementById("combo-val");
+    const bestEl = document.getElementById("best-val");
+    const shieldBanner = document.getElementById("shield-banner");
+    const shieldTimeEl = document.getElementById("shield-time");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayDesc = document.getElementById("overlay-desc");
+    const finalStats = document.getElementById("final-stats");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalComboEl = document.getElementById("final-combo");
+    const finalBestEl = document.getElementById("final-best");
+    const startBtn = document.getElementById("start-btn");
+    const soundBtn = document.getElementById("sound-btn");
+
+    let width = 360;
+    let height = 640;
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(240, Math.round(rect.width || window.innerWidth || 360));
+      height = Math.max(360, Math.round(rect.height || window.innerHeight || 640));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", function () {
+      resizeCanvas();
+      if (!isRunning) {
+        player.x = getLaneX(player.lane);
+        player.y = height * 0.82;
+        draw();
+      }
+    });
+
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playTone(freq, endFreq, duration, type, volume) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(volume || 0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    soundBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    });
+
+    const LANES = 3;
+    const SHIELD_DURATION = 8.0;
+    const MAX_COMBO = 5;
+
+    let bestScore = loadBest();
+    bestEl.textContent = String(bestScore);
+
+    let isRunning = false;
+    let score = 0;
+    let combo = 1;
+    let maxComboReached = 1;
+    let shieldTimer = 0;
+    let speed = 340;
+    let spawnTimer = 0;
+    let spawnInterval = 0.95;
+    let gridOffset = 0;
+    let lastTime = 0;
+    let fallbackTimer = null;
+    let pulsePhase = 0;
+
+    const player = {
+      lane: 1,
+      x: 0,
+      y: 0,
+      radius: 18,
+      trail: []
+    };
+
+    let entities = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    function getLaneX(laneIndex) {
+      const roadMargin = width * 0.1;
+      const roadWidth = width - roadMargin * 2;
+      const laneWidth = roadWidth / LANES;
+      return roadMargin + laneWidth * laneIndex + laneWidth / 2;
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawHexagon(cx, cy, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const px = cx + Math.cos(angle) * r;
+        const py = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        life: 1.0
+      });
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      comboEl.textContent = "x" + combo;
+      if (shieldTimer > 0) {
+        shieldBanner.style.display = "block";
+        shieldTimeEl.textContent = shieldTimer.toFixed(1);
+      } else {
+        shieldBanner.style.display = "none";
+      }
+    }
+
+    function stepFrame(now) {
+      if (!isRunning) return;
+      const currentNow = typeof now === "number" ? now : Date.now();
+      const rawDt = (currentNow - lastTime) / 1000;
+      const dt = Math.min(0.05, Math.max(0.004, isNaN(rawDt) ? 0.016 : rawDt));
+      lastTime = currentNow;
+
+      update(dt);
+      draw();
+    }
+
+    function rafLoop(timestamp) {
+      if (!isRunning) return;
+      stepFrame(timestamp);
+      if (isRunning) {
+        requestAnimationFrame(rafLoop);
+      }
+    }
+
+    function startLoops() {
+      stopLoops();
+      lastTime = performance.now();
+      requestAnimationFrame(rafLoop);
+      fallbackTimer = setInterval(function () {
+        if (!isRunning) return;
+        if (performance.now() - lastTime > 45) {
+          stepFrame(performance.now());
+        }
+      }, 25);
+    }
+
+    function stopLoops() {
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+
+    function resetGame() {
+      try {
+        debugErr.style.display = "none";
+        resizeCanvas();
+        score = 0;
+        combo = 1;
+        maxComboReached = 1;
+        shieldTimer = 0;
+        speed = 340;
+        spawnTimer = 0;
+        spawnInterval = 0.95;
+        entities = [];
+        particles = [];
+        floatingTexts = [];
+        player.lane = 1;
+        player.x = getLaneX(1);
+        player.y = height * 0.82;
+        player.trail = [];
+        updateHud();
+        overlay.classList.add("hidden");
+        isRunning = true;
+        draw();
+        startLoops();
+      } catch (err) {
+        isRunning = false;
+        stopLoops();
+        overlay.classList.remove("hidden");
+        showError(err && err.message ? err.message : String(err));
+      }
+    }
+
+    function moveLane(dir) {
+      if (!isRunning) return;
+      const nextLane = Math.max(0, Math.min(LANES - 1, player.lane + dir));
+      if (nextLane !== player.lane) {
+        player.lane = nextLane;
+        playTone(320, 560, 0.09, "triangle", 0.1);
+      }
+    }
+
+    function spawnRow() {
+      const lanes = [0, 1, 2];
+      lanes.sort(function () { return Math.random() - 0.5; });
+
+      const blockCount = speed > 520 && Math.random() < 0.45 ? 2 : 1;
+      for (let i = 0; i < blockCount; i++) {
+        entities.push({
+          type: "obstacle",
+          lane: lanes[i],
+          y: -40,
+          w: (width * 0.8) / LANES - 22,
+          h: 26,
+          passed: false
+        });
+      }
+
+      const openLane = lanes[blockCount];
+      const roll = Math.random();
+
+      // 14% chance for a Shield pickup when not already at max shield; otherwise 48% chance for a Combo Orb
+      if (roll < 0.14 && shieldTimer < 3.0) {
+        entities.push({
+          type: "shield",
+          lane: openLane,
+          y: -40,
+          r: 14
+        });
+      } else if (roll < 0.62) {
+        entities.push({
+          type: "orb",
+          lane: openLane,
+          y: -40,
+          r: 11
+        });
+      }
+    }
+
+    function burstParticles(x, y, color, count) {
+      const total = count || 16;
+      for (let i = 0; i < total; i++) {
+        const angle = (Math.PI * 2 * i) / total + Math.random() * 0.4;
+        const spd = 90 + Math.random() * 220;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          life: 1,
+          color: color
+        });
+      }
+    }
+
+    function endGame() {
+      isRunning = false;
+      stopLoops();
+      shieldBanner.style.display = "none";
+      playTone(220, 55, 0.38, "sawtooth", 0.18);
+      burstParticles(player.x, player.y, "#ff2a85", 28);
+      draw();
+
+      if (score > bestScore) {
+        bestScore = score;
+        saveBest(bestScore);
+        bestEl.textContent = String(bestScore);
+      }
+
+      setTimeout(function () {
+        overlayTitle.textContent = "Crashed!";
+        overlayDesc.textContent = "Grab cyan shields to smash barriers and yellow orbs to build x5 combos.";
+        finalScoreEl.textContent = String(score);
+        finalComboEl.textContent = "x" + maxComboReached;
+        finalBestEl.textContent = String(bestScore);
+        finalStats.style.display = "block";
+        startBtn.textContent = "Play Again";
+        overlay.classList.remove("hidden");
+      }, 320);
+    }
+
+    function update(dt) {
+      pulsePhase += dt * 7;
+
+      if (shieldTimer > 0) {
+        shieldTimer = Math.max(0, shieldTimer - dt);
+        updateHud();
+      }
+
+      const targetX = getLaneX(player.lane);
+      player.x += (targetX - player.x) * Math.min(1, dt * 18);
+      player.y = height * 0.82;
+
+      player.trail.push({ x: player.x, y: player.y });
+      if (player.trail.length > 10) player.trail.shift();
+
+      speed = Math.min(820, speed + dt * 9);
+      spawnInterval = Math.max(0.42, 0.95 - (speed - 340) * 0.0011);
+
+      gridOffset = (gridOffset + speed * dt) % 48;
+
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnRow();
+      }
+
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.y += speed * dt;
+        const entX = getLaneX(ent.lane);
+
+        if (ent.type === "obstacle") {
+          if (!ent.passed && ent.y > player.y + player.radius) {
+            ent.passed = true;
+            const gained = 10 * combo;
+            score += gained;
+            updateHud();
+          }
+
+          const halfW = ent.w / 2;
+          const halfH = ent.h / 2;
+          const closestX = Math.max(entX - halfW, Math.min(player.x, entX + halfW));
+          const closestY = Math.max(ent.y - halfH, Math.min(player.y, ent.y + halfH));
+          const dx = player.x - closestX;
+          const dy = player.y - closestY;
+
+          if (dx * dx + dy * dy < (player.radius - 3) * (player.radius - 3)) {
+            if (shieldTimer > 0) {
+              // Shield absorbs impact and smashes barrier!
+              shieldTimer = 0;
+              const smashBonus = 50 * combo;
+              score += smashBonus;
+              updateHud();
+              playTone(480, 180, 0.22, "sawtooth", 0.16);
+              burstParticles(entX, ent.y, "#00f0ff", 24);
+              addFloatingText(player.x, player.y - 32, "SHIELD SMASH +" + smashBonus, "#00f0ff");
+              entities.splice(i, 1);
+              continue;
+            } else {
+              endGame();
+              return;
+            }
+          }
+        } else if (ent.type === "orb") {
+          const dx = player.x - entX;
+          const dy = player.y - ent.y;
+          if (dx * dx + dy * dy < (player.radius + ent.r) * (player.radius + ent.r)) {
+            combo = Math.min(MAX_COMBO, combo + 1);
+            if (combo > maxComboReached) maxComboReached = combo;
+            const gained = 25 * combo;
+            score += gained;
+            updateHud();
+            playTone(540 + combo * 90, 920 + combo * 110, 0.14, "sine", 0.14);
+            burstParticles(entX, ent.y, "#ffe600", 14);
+            addFloatingText(entX, ent.y - 14, "+" + gained + " (x" + combo + ")", "#ffe600");
+            entities.splice(i, 1);
+            continue;
+          }
+        } else if (ent.type === "shield") {
+          const dx = player.x - entX;
+          const dy = player.y - ent.y;
+          if (dx * dx + dy * dy < (player.radius + ent.r) * (player.radius + ent.r)) {
+            shieldTimer = SHIELD_DURATION;
+            score += 30 * combo;
+            updateHud();
+            playTone(440, 880, 0.24, "triangle", 0.16);
+            burstParticles(entX, ent.y, "#00f0ff", 18);
+            addFloatingText(entX, ent.y - 16, "SHIELD 8s!", "#00f0ff");
+            entities.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (ent.y > height + 60) {
+          // Missed an energy orb -> reset combo multiplier
+          if (ent.type === "orb" && combo > 1) {
+            combo = 1;
+            updateHud();
+            addFloatingText(entX, height - 36, "COMBO LOST", "#ff6b9d");
+          }
+          entities.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.4;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 48 * dt;
+        ft.life -= dt * 1.45;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, "#080b1a");
+      bgGrad.addColorStop(1, "#0f1633");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const roadMargin = width * 0.1;
+      const roadWidth = width - roadMargin * 2;
+      const laneWidth = roadWidth / LANES;
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.08)";
+      ctx.lineWidth = 1;
+      for (let y = gridOffset; y < height; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(roadMargin, y);
+        ctx.lineTo(width - roadMargin, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(roadMargin, 0);
+      ctx.lineTo(roadMargin, height);
+      ctx.moveTo(width - roadMargin, 0);
+      ctx.lineTo(width - roadMargin, height);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.18)";
+      ctx.setLineDash([16, 18]);
+      ctx.lineDashOffset = -gridOffset;
+      for (let i = 1; i < LANES; i++) {
+        const lx = roadMargin + laneWidth * i;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, height);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < entities.length; i++) {
+        const ent = entities[i];
+        const ex = getLaneX(ent.lane);
+        if (ent.type === "obstacle") {
+          ctx.save();
+          ctx.shadowColor = "#ff2a85";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = "#ff2a85";
+          drawRoundedRect(ex - ent.w / 2, ent.y - ent.h / 2, ent.w, ent.h, 8);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffd1e6";
+          drawRoundedRect(ex - ent.w / 2 + 6, ent.y - 3, ent.w - 12, 6, 3);
+          ctx.fill();
+          ctx.restore();
+        } else if (ent.type === "orb") {
+          ctx.save();
+          ctx.shadowColor = "#ffe600";
+          ctx.shadowBlur = 15;
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath();
+          ctx.arc(ex, ent.y, ent.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex, ent.y, ent.r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (ent.type === "shield") {
+          ctx.save();
+          ctx.shadowColor = "#00f0ff";
+          ctx.shadowBlur = 18;
+          ctx.strokeStyle = "#00f0ff";
+          ctx.lineWidth = 3;
+          drawHexagon(ex, ent.y, ent.r + Math.sin(pulsePhase) * 1.5);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(0, 240, 255, 0.28)";
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (let i = 0; i < player.trail.length; i++) {
+        const t = player.trail[i];
+        const ratio = (i + 1) / player.trail.length;
+        ctx.fillStyle = "rgba(0, 240, 255, " + (ratio * 0.25) + ")";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, player.radius * ratio * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isRunning) {
+        // Active shield bubble + remaining time arc around ship
+        if (shieldTimer > 0) {
+          const pct = shieldTimer / SHIELD_DURATION;
+          ctx.save();
+          ctx.shadowColor = "#00f0ff";
+          ctx.shadowBlur = 18;
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.28)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y + 2, player.radius + 11, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#00f0ff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(
+            player.x,
+            player.y + 2,
+            player.radius + 11,
+            -Math.PI / 2,
+            -Math.PI / 2 + Math.PI * 2 * pct
+          );
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.shadowColor = "#00f0ff";
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "#00f0ff";
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y - player.radius - 4);
+        ctx.lineTo(player.x + player.radius, player.y + player.radius);
+        ctx.lineTo(player.x, player.y + player.radius * 0.55);
+        ctx.lineTo(player.x - player.radius, player.y + player.radius);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (let i = 0; i < floatingTexts.length; i++) {
+        const ft = floatingTexts[i];
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        moveLane(-1);
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        moveLane(1);
+      } else if ((e.key === " " || e.key === "Enter") && !isRunning) {
+        resetGame();
+      }
+    });
+
+    let touchStartX = null;
+    wrapper.addEventListener("touchstart", function (e) {
+      if (!isRunning || !e.touches || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    wrapper.addEventListener("touchend", function (e) {
+      if (!isRunning || touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+      const touchEndX = e.changedTouches[0].clientX;
+      const diffX = touchEndX - touchStartX;
+
+      if (Math.abs(diffX) > 28) {
+        moveLane(diffX > 0 ? 1 : -1);
+      } else {
+        const rect = wrapper.getBoundingClientRect();
+        const tapX = touchEndX - rect.left;
+        moveLane(tapX < rect.width / 2 ? -1 : 1);
+      }
+      touchStartX = null;
+    }, { passive: true });
+
+    wrapper.addEventListener("mousedown", function (e) {
+      if (!isRunning || e.target === soundBtn || e.target === startBtn) return;
+      const rect = wrapper.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      moveLane(clickX < rect.width / 2 ? -1 : 1);
+    });
+
+    startBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    resizeCanvas();
+    player.x = getLaneX(1);
+    player.y = height * 0.82;
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orbital Ring Catch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #060813;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 780px;
+      background: #0a0e22;
+      box-shadow: 0 0 40px rgba(123, 97, 255, 0.18);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stat-box {
+      background: rgba(10, 14, 34, 0.85);
+      border: 1px solid rgba(138, 180, 248, 0.35);
+      border-radius: 10px;
+      padding: 6px 11px;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9ec5ff;
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    #streak-val {
+      color: #ffe600;
+    }
+
+    #sound-btn {
+      pointer-events: auto;
+      background: rgba(10, 14, 34, 0.92);
+      border: 1px solid rgba(138, 180, 248, 0.45);
+      color: #9ec5ff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 19, 0.86);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #8ab4f8;
+      text-shadow: 0 0 18px rgba(138, 180, 248, 0.65);
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      color: #b7c4e6;
+      line-height: 1.5;
+      max-width: 315px;
+      margin-bottom: 20px;
+    }
+
+    #final-stats {
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    #final-stats p {
+      font-size: 17px;
+      margin: 5px 0;
+      color: #ffffff;
+    }
+
+    #final-stats span {
+      color: #ffe600;
+      font-weight: 800;
+    }
+
+    #start-btn {
+      background: linear-gradient(135deg, #8ab4f8, #7b61ff);
+      color: #060813;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(138, 180, 248, 0.5);
+    }
+
+    .controls-hint {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #8594bd;
+      line-height: 1.5;
+    }
+
+    #debug-err {
+      margin-top: 14px;
+      background: rgba(180, 20, 60, 0.92);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      max-width: 320px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="stat-box">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Streak</span>
+        <span class="stat-value" id="streak-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="best-val">0</span>
+      </div>
+      <button id="sound-btn" type="button">SFX: ON</button>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="overlay">
+      <h1 id="overlay-title">Orbital Catch</h1>
+      <p class="subtitle" id="overlay-desc">
+        Tap to reverse your orbit direction, catch golden rings, and dodge crimson hazard pulses.
+      </p>
+      <div id="final-stats">
+        <p>Score: <span id="final-score">0</span></p>
+        <p>Best Score: <span id="final-best">0</span></p>
+      </div>
+      <button id="start-btn" type="button">Start Orbit</button>
+      <div class="controls-hint">
+        Mobile: Tap Anywhere to Reverse Orbit<br />
+        PC: Spacebar or Click
+      </div>
+      <div id="debug-err"></div>
+    </div>
+  </div>
+
+  <script>
+    const debugErr = document.getElementById("debug-err");
+    function showError(msg) {
+      debugErr.style.display = "block";
+      debugErr.textContent = "JS Error: " + msg;
+    }
+
+    window.addEventListener("error", function (e) {
+      showError(e.message || "Script error");
+    });
+
+    let memoryBest = 0;
+    function loadBest() {
+      try {
+        return parseInt(window.localStorage.getItem("orbital_ring_best") || "0", 10) || 0;
+      } catch (_) {
+        return memoryBest;
+      }
+    }
+    function saveBest(val) {
+      memoryBest = val;
+      try {
+        window.localStorage.setItem("orbital_ring_best", String(val));
+      } catch (_) {}
+    }
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const wrapper = document.getElementById("game-wrapper");
+
+    const scoreEl = document.getElementById("score-val");
+    const streakEl = document.getElementById("streak-val");
+    const bestEl = document.getElementById("best-val");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayDesc = document.getElementById("overlay-desc");
+    const finalStats = document.getElementById("final-stats");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalBestEl = document.getElementById("final-best");
+    const startBtn = document.getElementById("start-btn");
+    const soundBtn = document.getElementById("sound-btn");
+
+    let width = 360;
+    let height = 640;
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(240, Math.round(rect.width || window.innerWidth || 360));
+      height = Math.max(360, Math.round(rect.height || window.innerHeight || 640));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", function () {
+      resizeCanvas();
+      if (!isRunning) draw();
+    });
+
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playTone(freq, endFreq, duration, type, volume) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(volume || 0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    soundBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    });
+
+    let bestScore = loadBest();
+    bestEl.textContent = String(bestScore);
+
+    let isRunning = false;
+    let score = 0;
+    let streak = 0;
+    let spawnTimer = 0;
+    let spawnInterval = 1.15;
+    let lastTime = 0;
+    let fallbackTimer = null;
+
+    const orbiter = {
+      angle: -Math.PI / 2,
+      dir: 1, // 1 = clockwise, -1 = counter-clockwise
+      angularSpeed: 2.55,
+      radius: 12
+    };
+
+    let targets = []; // { type: "ring" | "spike", angle, dist, r, speed }
+    let particles = [];
+    let popups = [];
+
+    function getCenter() {
+      return {
+        x: width / 2,
+        y: height * 0.54
+      };
+    }
+
+    function getOrbitRadius() {
+      return Math.min(width, height) * 0.27;
+    }
+
+    function getSpawnDist() {
+      return Math.max(width, height) * 0.62;
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      streakEl.textContent = String(streak);
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x: x, y: y, text: text, color: color, life: 1 });
+    }
+
+    function burstParticles(x, y, color, count) {
+      const total = count || 14;
+      for (let i = 0; i < total; i++) {
+        const a = (Math.PI * 2 * i) / total + Math.random() * 0.35;
+        const spd = 75 + Math.random() * 190;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 1,
+          color: color
+        });
+      }
+    }
+
+    function reverseOrbit() {
+      if (!isRunning) return;
+      orbiter.dir *= -1;
+      playTone(390, 590, 0.08, "triangle", 0.11);
+      const c = getCenter();
+      const r = getOrbitRadius();
+      const ox = c.x + Math.cos(orbiter.angle) * r;
+      const oy = c.y + Math.sin(orbiter.angle) * r;
+      burstParticles(ox, oy, "#8ab4f8", 7);
+    }
+
+    function spawnTarget() {
+      // Spawn toward where the orbiter is moving or slightly ahead
+      const lead = orbiter.dir * (0.25 + Math.random() * 1.1);
+      const angle = orbiter.angle + lead;
+      const isSpike = Math.random() < 0.36;
+      const radialSpeed = Math.min(245, 130 + score * 0.18);
+
+      targets.push({
+        type: isSpike ? "spike" : "ring",
+        angle: angle,
+        dist: getSpawnDist(),
+        r: isSpike ? 13 : 15,
+        speed: radialSpeed
+      });
+    }
+
+    function endGame() {
+      isRunning = false;
+      stopLoops();
+      playTone(210, 58, 0.36, "sawtooth", 0.17);
+
+      const c = getCenter();
+      const r = getOrbitRadius();
+      const ox = c.x + Math.cos(orbiter.angle) * r;
+      const oy = c.y + Math.sin(orbiter.angle) * r;
+      burstParticles(ox, oy, "#ff2a85", 26);
+      draw();
+
+      if (score > bestScore) {
+        bestScore = score;
+        saveBest(bestScore);
+        bestEl.textContent = String(bestScore);
+      }
+
+      setTimeout(function () {
+        overlayTitle.textContent = "Orbit Broken!";
+        overlayDesc.textContent = "Tap to flip orbit direction and catch golden rings without hitting spikes.";
+        finalScoreEl.textContent = String(score);
+        finalBestEl.textContent = String(bestScore);
+        finalStats.style.display = "block";
+        startBtn.textContent = "Orbit Again";
+        overlay.classList.remove("hidden");
+      }, 320);
+    }
+
+    function update(dt) {
+      orbiter.angularSpeed = Math.min(4.2, 2.55 + score * 0.0022);
+      orbiter.angle += orbiter.dir * orbiter.angularSpeed * dt;
+
+      spawnInterval = Math.max(0.58, 1.15 - Math.min(0.55, score * 0.0008));
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnTarget();
+      }
+
+      const c = getCenter();
+      const orbitR = getOrbitRadius();
+      const ox = c.x + Math.cos(orbiter.angle) * orbitR;
+      const oy = c.y + Math.sin(orbiter.angle) * orbitR;
+
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        t.dist -= t.speed * dt;
+        const tx = c.x + Math.cos(t.angle) * t.dist;
+        const ty = c.y + Math.sin(t.angle) * t.dist;
+
+        const dx = ox - tx;
+        const dy = oy - ty;
+        const hitDist = orbiter.radius + t.r - 2;
+
+        if (dx * dx + dy * dy < hitDist * hitDist) {
+          if (t.type === "ring") {
+            streak += 1;
+            const bonus = 15 + Math.min(35, streak * 5);
+            score += bonus;
+            updateHud();
+            playTone(540 + Math.min(450, streak * 40), 880 + Math.min(450, streak * 40), 0.13, "sine", 0.14);
+            burstParticles(tx, ty, "#ffe600", 14);
+            addPopup(tx, ty - 12, "+" + bonus, "#ffe600");
+            targets.splice(i, 1);
+            continue;
+          } else {
+            endGame();
+            return;
+          }
+        }
+
+        // Remove once pulled into the central core
+        if (t.dist < 28) {
+          if (t.type === "ring" && streak > 0) {
+            streak = 0;
+            updateHud();
+          }
+          targets.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.4;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 40 * dt;
+        popups[i].life -= dt * 1.4;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      const bgGrad = ctx.createRadialGradient(width / 2, height * 0.54, 16, width / 2, height * 0.54, height * 0.65);
+      bgGrad.addColorStop(0, "#151d42");
+      bgGrad.addColorStop(1, "#060813");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const c = getCenter();
+      const orbitR = getOrbitRadius();
+
+      // Main orbit track
+      ctx.save();
+      ctx.strokeStyle = "rgba(138, 180, 248, 0.24)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Central core
+      ctx.shadowColor = "#7b61ff";
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = "#7b61ff";
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#d2c7ff";
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Incoming rings & hazard spikes
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        const tx = c.x + Math.cos(t.angle) * t.dist;
+        const ty = c.y + Math.sin(t.angle) * t.dist;
+
+        if (t.type === "ring") {
+          ctx.save();
+          ctx.shadowColor = "#ffe600";
+          ctx.shadowBlur = 14;
+          ctx.strokeStyle = "#ffe600";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(tx, ty, t.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.shadowColor = "#ff2a85";
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = "#ff2a85";
+          ctx.beginPath();
+          ctx.arc(tx, ty, t.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffd1e6";
+          ctx.beginPath();
+          ctx.arc(tx, ty, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Orbiter ship
+      const ox = c.x + Math.cos(orbiter.angle) * orbitR;
+      const oy = c.y + Math.sin(orbiter.angle) * orbitR;
+
+      ctx.save();
+      ctx.shadowColor = "#00f0ff";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#00f0ff";
+      ctx.beginPath();
+      ctx.arc(ox, oy, orbiter.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Particles
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating score popups
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (let i = 0; i < popups.length; i++) {
+        const pop = popups[i];
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function stepFrame(now) {
+      if (!isRunning) return;
+      const currentNow = typeof now === "number" ? now : Date.now();
+      const rawDt = (currentNow - lastTime) / 1000;
+      const dt = Math.min(0.05, Math.max(0.004, isNaN(rawDt) ? 0.016 : rawDt));
+      lastTime = currentNow;
+
+      update(dt);
+      draw();
+    }
+
+    function rafLoop(timestamp) {
+      if (!isRunning) return;
+      stepFrame(timestamp);
+      if (isRunning) {
+        requestAnimationFrame(rafLoop);
+      }
+    }
+
+    function startLoops() {
+      stopLoops();
+      lastTime = performance.now();
+      requestAnimationFrame(rafLoop);
+      fallbackTimer = setInterval(function () {
+        if (!isRunning) return;
+        if (performance.now() - lastTime > 45) {
+          stepFrame(performance.now());
+        }
+      }, 25);
+    }
+
+    function stopLoops() {
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    }
+
+    function resetGame() {
+      try {
+        debugErr.style.display = "none";
+        resizeCanvas();
+        score = 0;
+        streak = 0;
+        spawnTimer = 0;
+        spawnInterval = 1.15;
+        orbiter.angle = -Math.PI / 2;
+        orbiter.dir = 1;
+        orbiter.angularSpeed = 2.55;
+        targets = [];
+        particles = [];
+        popups = [];
+        updateHud();
+        overlay.classList.add("hidden");
+        isRunning = true;
+        spawnTarget();
+        draw();
+        startLoops();
+      } catch (err) {
+        isRunning = false;
+        stopLoops();
+        overlay.classList.remove("hidden");
+        showError(err && err.message ? err.message : String(err));
+      }
+    }
+
+    window.addEventListener("keydown", function (e) {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (isRunning) reverseOrbit();
+        else if (!overlay.classList.contains("hidden")) resetGame();
+      }
+    });
+
+    wrapper.addEventListener("pointerdown", function (e) {
+      if (e.target === soundBtn || e.target === startBtn) return;
+      if (isRunning) reverseOrbit();
+    });
+
+    startBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    resizeCanvas();
+    draw();
+  </script>
+</body>
+</html>

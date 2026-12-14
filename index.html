@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulsePlay Arcade — Free Browser & Mobile Mini-Games</title>
+  <style>
+    :root {
+      --bg: #070a14;
+      --surface: #0e1428;
+      --surface-hover: #141d38;
+      --border: rgba(0, 240, 255, 0.2);
+      --accent: #00f0ff;
+      --accent-2: #ff2a85;
+      --gold: #ffe600;
+      --text: #f4f7ff;
+      --muted: #93a1c6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Header / Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 10, 20, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #0077ff);
+      color: #050814;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 18px 48px;
+      flex: 1;
+    }
+
+    /* Featured Hero */
+    .hero {
+      background: radial-gradient(circle at top right, rgba(0, 240, 255, 0.16), transparent 55%),
+                  linear-gradient(135deg, #0e152e, #0a0f22);
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      border-radius: 20px;
+      padding: 26px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .hero-copy {
+      max-width: 560px;
+    }
+
+    .pill {
+      display: inline-block;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0080ff);
+      color: #050814;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(115px, 1fr));
+      gap: 12px;
+    }
+
+    .mini-stat {
+      background: rgba(7, 10, 20, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 22px;
+      color: var(--accent);
+      font-weight: 900;
+    }
+
+    .mini-stat span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Filter & Search Bar */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #050814;
+      border-color: var(--accent);
+    }
+
+    .search-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 14px;
+      min-width: 220px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0, 240, 255, 0.55);
+    }
+
+    .card-thumb {
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 42px;
+      font-weight: 900;
+    }
+
+    .status-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .status-live {
+      background: rgba(0, 240, 255, 0.2);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .status-soon {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .play-btn {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent), #0080ff);
+      color: #050814;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .play-btn:disabled {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .direct-link {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Info / Monetization & Play Store Readiness Section */
+    .info-section {
+      margin-top: 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+    }
+
+    .info-box h3 {
+      font-size: 15px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .info-box p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Game Player Modal */
+    #player-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 14, 0.94);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+    }
+
+    #player-modal.open {
+      display: flex;
+    }
+
+    .player-bar {
+      background: #0c1226;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    .player-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-btn.close {
+      background: rgba(255, 42, 133, 0.2);
+      border-color: var(--accent-2);
+      color: #ff85b8;
+    }
+
+    .player-frame-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    #game-iframe {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      max-height: 780px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #070913;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 18px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">P</div>
+        <div>Pulse<span>Play</span> Arcade</div>
+      </a>
+      <nav class="nav-links">
+        <a href="#games-section">Games</a>
+        <a href="#about-section">About</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="pill">Featured Live Game #1</span>
+        <h1>Neon Lane Dodger</h1>
+        <p>
+          Dodge high-speed plasma barriers, chain yellow energy orbs up to a <strong>x5 Combo</strong>, and smash through hazards with an <strong>8-second Energy Shield</strong>. Built for instant play on phone or PC.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" type="button" onclick="openGame('Neon Lane Dodger', 'games/neon-lane-dodger.html')">
+            Play Now
+          </button>
+          <a class="btn-secondary" href="games/neon-lane-dodger.html">Open Full Page</a>
+        </div>
+      </div>
+	  
+	        <div class="hero-stats">
+        <div class="mini-stat">
+          <strong id="live-count">1</strong>
+          <span>Live Games</span>
+        </div>
+        <div class="mini-stat">
+          <strong>20</strong>
+          <span>Planned Series</span>
+        </div>
+        <div class="mini-stat">
+          <strong>0 MB</strong>
+          <span>Instant Web Play</span>
+        </div>
+        <div class="mini-stat">
+          <strong>Touch+PC</strong>
+          <span>Cross-Device</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="games-section">
+      <div class="toolbar">
+        <div class="filters" id="filter-bar">
+          <button class="filter-btn active" data-cat="All" type="button">All Games</button>
+          <button class="filter-btn" data-cat="Arcade" type="button">Arcade</button>
+          <button class="filter-btn" data-cat="Timing" type="button">Timing</button>
+          <button class="filter-btn" data-cat="Puzzle" type="button">Puzzle</button>
+          <button class="filter-btn" data-cat="Strategy" type="button">Strategy</button>
+        </div>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search mini-games..."
+          aria-label="Search mini-games"
+        />
+      </div>
+
+      <div class="games-grid" id="games-grid"></div>
+    </section>
+
+    <section class="info-section" id="about-section">
+      <div class="info-box">
+        <h3>Play Anywhere</h3>
+        <p>Every mini-game runs directly in your mobile or desktop browser with zero downloads required.</p>
+      </div>
+      <div class="info-box">
+        <h3>New Releases Every Week</h3>
+        <p>We are building a 20-game interactive arcade collection step by step with local high-score tracking.</p>
+      </div>
+      <div class="info-box">
+        <h3>Android App Editions</h3>
+        <p>Our top-rated web mini-games are packaged for Google Play so you can also play offline on Android.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="player-modal" role="dialog" aria-modal="true">
+    <div class="player-bar">
+      <div class="player-title" id="modal-game-title">Game</div>
+      <div class="player-controls">
+        <button class="modal-btn" type="button" onclick="toggleFrameFullscreen()">Fullscreen</button>
+        <a class="modal-btn" id="modal-direct-link" href="#" target="_self">Direct Page</a>
+        <button class="modal-btn close" type="button" onclick="closeGame()">Close</button>
+      </div>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe id="game-iframe" title="Mini Game Player" allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="#about-section">Contact & Info</a>
+    </div>
+    <div>&copy; 2026 PulsePlay Arcade. All rights reserved.</div>
+  </footer>
+
+  <script>
+    // Add or unlock new games right here as you build them!
+    const GAMES = [
+      {
+        id: 1,
+        title: "Neon Lane Dodger",
+        category: "Arcade",
+        status: "live",
+        file: "games/neon-lane-dodger.html",
+        icon: "⚡",
+        gradient: "linear-gradient(135deg, #00395d, #00a8cc)",
+        desc: "Switch lanes, chain x5 orb combos, and activate 8s shields to survive the accelerating neon grid."
+      },
+      {
+        id: 2,
+        title: "Gravity Flip Runner",
+        category: "Arcade",
+        status: "live",
+        file: "games/gravity-flip-runner.html",
+        icon: "🔄",
+        gradient: "linear-gradient(135deg, #2b1055, #7597de)",
+        desc: "Tap to invert gravity between floor and ceiling to dodge plasma spikes."
+      },
+      {
+        id: 3,
+        title: "Stack Tower Builder",
+        category: "Timing",
+        status: "live",
+        file: "games/stack-tower-builder.html",
+        icon: "🏗️",
+        gradient: "linear-gradient(135deg, #3a1c71, #d76d77)",
+        desc: "Drop sliding neon blocks with pinpoint timing to build the tallest tower."
+      },
+      {
+        id: 4,
+        title: "Merge Number Drop",
+        category: "Puzzle",
+        status: "live",
+        file: "games/merge-number-drop.html",
+        icon: "🔢",
+        gradient: "linear-gradient(135deg, #134e5e, #71b280)",
+        desc: "Drop numbered tiles into columns and merge matching values before the board fills."
+      },
+      {
+        id: 5,
+        title: "Orbital Ring Catch",
+        category: "Arcade",
+        status: "live",
+        file: "games/orbital-ring-catch.html",
+        icon: "🪐",
+        gradient: "linear-gradient(135deg, #1f1c2c, #928dab)",
+        desc: "Reverse your orbit direction with a single tap to catch incoming energy rings."
+      },
+      {
+        id: 6,
+        title: "Tiny Base Defender",
+        category: "Strategy",
+        status: "live",
+        file: "games/tiny-base-defender.html",
+        icon: "🛡️",
+        gradient: "linear-gradient(135deg, #4b1248, #f0c27b)",
+        desc: "Deploy quick pulse turrets across lanes to stop incoming waves of mini-invaders."
+      }
+    ];
+
+    const grid = document.getElementById("games-grid");
+    const filterBar = document.getElementById("filter-bar");
+    const searchInput = document.getElementById("search-input");
+    const liveCountEl = document.getElementById("live-count");
+
+    let activeCategory = "All";
+    let searchQuery = "";
+
+    function renderGames() {
+      const liveTotal = GAMES.filter(function (g) { return g.status === "live"; }).length;
+      liveCountEl.textContent = String(liveTotal);
+
+      const filtered = GAMES.filter(function (game) {
+        const matchesCat = activeCategory === "All" || game.category === activeCategory;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesQuery =
+          !q ||
+          game.title.toLowerCase().includes(q) ||
+          game.desc.toLowerCase().includes(q) ||
+          game.category.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      grid.innerHTML = "";
+
+      if (!filtered.length) {
+        grid.innerHTML = '<p style="color:#93a1c6;grid-column:1/-1;">No matching games found.</p>';
+        return;
+      }
+
+      filtered.forEach(function (game) {
+        const isLive = game.status === "live";
+        const card = document.createElement("article");
+        card.className = "game-card";
+        card.innerHTML =
+          '<div class="card-thumb" style="background:' + game.gradient + '">' +
+            '<span>' + game.icon + '</span>' +
+            '<span class="status-tag ' + (isLive ? "status-live" : "status-soon") + '">' +
+              (isLive ? "Playable" : "Coming Soon") +
+            '</span>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-meta">#' + game.id + ' • ' + game.category + '</div>' +
+            '<h2 class="card-title">' + game.title + '</h2>' +
+            '<p class="card-desc">' + game.desc + '</p>' +
+            '<div class="card-footer">' +
+              (isLive
+                ? '<button class="play-btn" type="button" onclick="openGame(\'' +
+                    game.title.replace(/'/g, "\\'") +
+                    "', '" +
+                    game.file +
+                    "')\">Play Game</button>" +
+                  '<a class="direct-link" href="' + game.file + '" title="Open full page">↗</a>'
+                : '<button class="play-btn" type="button" disabled>In Development</button>') +
+            '</div>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    filterBar.addEventListener("click", function (e) {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach(function (b) {
+        b.classList.remove("active");
+      });
+      btn.classList.add("active");
+      activeCategory = btn.getAttribute("data-cat");
+      renderGames();
+    });
+
+    searchInput.addEventListener("input", function (e) {
+      searchQuery = e.target.value;
+      renderGames();
+    });
+
+    // Modal Game Player
+    const modal = document.getElementById("player-modal");
+    const modalTitle = document.getElementById("modal-game-title");
+    const modalDirectLink = document.getElementById("modal-direct-link");
+    const iframe = document.getElementById("game-iframe");
+
+    function openGame(title, fileUrl) {
+      modalTitle.textContent = title;
+      modalDirectLink.href = fileUrl;
+      iframe.src = fileUrl;
+      modal.classList.add("open");
+    }
+
+    function closeGame() {
+      modal.classList.remove("open");
+      iframe.src = "about:blank";
+    }
+
+    function toggleFrameFullscreen() {
+      if (iframe.requestFullscreen) {
+        iframe.requestFullscreen();
+      } else if (iframe.webkitRequestFullscreen) {
+        iframe.webkitRequestFullscreen();
+      }
+    }
+
+    renderGames();
+  </script>
+</body>
+</html>

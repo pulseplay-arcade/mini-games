@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merge Number Drop</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #070914;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 780px;
+      background: #0c1224;
+      box-shadow: 0 0 40px rgba(72, 229, 255, 0.14);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stat-box {
+      background: rgba(12, 18, 36, 0.88);
+      border: 1px solid rgba(113, 178, 128, 0.4);
+      border-radius: 10px;
+      padding: 6px 11px;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9be7b0;
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    #next-val {
+      color: #ffe600;
+    }
+
+    #sound-btn {
+      pointer-events: auto;
+      background: rgba(12, 18, 36, 0.92);
+      border: 1px solid rgba(113, 178, 128, 0.5);
+      color: #9be7b0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 9, 20, 0.87);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #8ce99a;
+      text-shadow: 0 0 18px rgba(113, 178, 128, 0.6);
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      color: #bac6e4;
+      line-height: 1.5;
+      max-width: 315px;
+      margin-bottom: 20px;
+    }
+
+    #final-stats {
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    #final-stats p {
+      font-size: 17px;
+      margin: 5px 0;
+      color: #ffffff;
+    }
+
+    #final-stats span {
+      color: #ffe600;
+      font-weight: 800;
+    }
+
+    #start-btn {
+      background: linear-gradient(135deg, #51cf66, #2b8a3e);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(81, 207, 102, 0.45);
+    }
+
+    .controls-hint {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #8b99be;
+      line-height: 1.5;
+    }
+
+    #debug-err {
+      margin-top: 14px;
+      background: rgba(180, 20, 60, 0.92);
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      max-width: 320px;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="stat-box">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Next</span>
+        <span class="stat-value" id="next-val">2</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="best-val">0</span>
+      </div>
+      <button id="sound-btn" type="button">SFX: ON</button>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="overlay">
+      <h1 id="overlay-title">Merge Drop</h1>
+      <p class="subtitle" id="overlay-desc">
+        Tap or click any column to drop matching numbers together. Chain merges for bonus points!
+      </p>
+      <div id="final-stats">
+        <p>Score: <span id="final-score">0</span></p>
+        <p>Highest Tile: <span id="final-max-tile">2</span></p>
+        <p>Best Score: <span id="final-best">0</span></p>
+      </div>
+      <button id="start-btn" type="button">Start Merge</button>
+      <div class="controls-hint">
+        Mobile: Tap Any of the 5 Columns<br />
+        PC: Keys 1-5 or Click a Column
+      </div>
+      <div id="debug-err"></div>
+    </div>
+  </div>
+
+  <script>
+    const debugErr = document.getElementById("debug-err");
+    function showError(msg) {
+      debugErr.style.display = "block";
+      debugErr.textContent = "JS Error: " + msg;
+    }
+
+    window.addEventListener("error", function (e) {
+      showError(e.message || "Script error");
+    });
+
+    let memoryBest = 0;
+    function loadBest() {
+      try {
+        return parseInt(window.localStorage.getItem("merge_number_drop_best") || "0", 10) || 0;
+      } catch (_) {
+        return memoryBest;
+      }
+    }
+    function saveBest(val) {
+      memoryBest = val;
+      try {
+        window.localStorage.setItem("merge_number_drop_best", String(val));
+      } catch (_) {}
+    }
+
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const wrapper = document.getElementById("game-wrapper");
+
+    const scoreEl = document.getElementById("score-val");
+    const nextEl = document.getElementById("next-val");
+    const bestEl = document.getElementById("best-val");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayDesc = document.getElementById("overlay-desc");
+    const finalStats = document.getElementById("final-stats");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxTileEl = document.getElementById("final-max-tile");
+    const finalBestEl = document.getElementById("final-best");
+    const startBtn = document.getElementById("start-btn");
+    const soundBtn = document.getElementById("sound-btn");
+
+    let width = 360;
+    let height = 640;
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(240, Math.round(rect.width || window.innerWidth || 360));
+      height = Math.max(360, Math.round(rect.height || window.innerHeight || 640));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", function () {
+      resizeCanvas();
+      draw();
+    });
+
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playTone(freq, endFreq, duration, type, volume) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(volume || 0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    soundBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "SFX: ON" : "SFX: OFF";
+    });
+
+    const COLS = 5;
+    const ROWS = 7;
+
+    let bestScore = loadBest();
+    bestEl.textContent = String(bestScore);
+
+    let isRunning = false;
+    let score = 0;
+    let nextValue = 2;
+    let highestTile = 2;
+    let hoverCol = -1;
+    let board = []; // board[col] = array of tile values from bottom (index 0) to top
+    let popups = [];
+
+    function getTilePalette(val) {
+      const colors = {
+        2: { bg: "#2b8a3e", fg: "#ffffff" },
+        4: { bg: "#1c7ed6", fg: "#ffffff" },
+        8: { bg: "#7048e8", fg: "#ffffff" },
+        16: { bg: "#ae3ec9", fg: "#ffffff" },
+        32: { bg: "#d6336c", fg: "#ffffff" },
+        64: { bg: "#e8590c", fg: "#ffffff" },
+        128: { bg: "#f59f00", fg: "#0b0f1d" },
+        256: { bg: "#0ca678", fg: "#ffffff" },
+        512: { bg: "#3b5bdb", fg: "#ffffff" },
+        1024: { bg: "#e03131", fg: "#ffffff" },
+        2048: { bg: "#ffe600", fg: "#0b0f1d" }
+      };
+      return colors[val] || { bg: "#ff2a85", fg: "#ffffff" };
+    }
+
+    function pickNextTile() {
+      const pool = highestTile >= 64 ? [2, 4, 8, 16] : [2, 4, 8];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      nextEl.textContent = String(nextValue);
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x: x, y: y, text: text, color: color, life: 1 });
+    }
+
+    function getBoardMetrics() {
+      const padX = 16;
+      const topPad = 126;
+      const bottomPad = 24;
+      const boardW = width - padX * 2;
+      const boardH = height - topPad - bottomPad;
+      const gap = 6;
+      const cellW = (boardW - gap * (COLS - 1)) / COLS;
+      const cellH = Math.min(72, (boardH - gap * (ROWS - 1)) / ROWS);
+      const actualH = cellH * ROWS + gap * (ROWS - 1);
+      const startY = topPad + Math.max(0, (boardH - actualH) / 2);
+      return { padX: padX, startY: startY, gap: gap, cellW: cellW, cellH: cellH };
+    }
+
+    function resolveMergesInColumn(col, chainCount) {
+      const stack = board[col];
+      let mergedAny = false;
+
+      // Merge downwards if top tile matches the tile immediately below it
+      while (stack.length >= 2) {
+        const topIdx = stack.length - 1;
+        const belowIdx = stack.length - 2;
+        if (stack[topIdx] === stack[belowIdx]) {
+          const mergedVal = stack[belowIdx] * 2;
+          stack.pop();
+          stack[belowIdx] = mergedVal;
+          chainCount += 1;
+          mergedAny = true;
+
+          if (mergedVal > highestTile) highestTile = mergedVal;
+          const pts = mergedVal * chainCount;
+          score += pts;
+
+          const m = getBoardMetrics();
+          const cx = m.padX + col * (m.cellW + m.gap) + m.cellW / 2;
+          const cy = m.startY + (ROWS - 1 - belowIdx) * (m.cellH + m.gap) + m.cellH / 2;
+          addPopup(
+            cx,
+            cy,
+            chainCount > 1 ? "+" + pts + " (x" + chainCount + ")" : "+" + pts,
+            "#ffe600"
+          );
+          playTone(360 + chainCount * 110, 560 + chainCount * 140, 0.14, "triangle", 0.14);
+        } else {
+          break;
+        }
+      }
+
+      if (mergedAny) {
+        updateHud();
+      }
+    }
+
+    function checkGameOver() {
+      for (let c = 0; c < COLS; c++) {
+        if (board[c].length >= ROWS) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function endGame() {
+      isRunning = false;
+      playTone(230, 65, 0.35, "sawtooth", 0.16);
+
+      if (score > bestScore) {
+        bestScore = score;
+        saveBest(bestScore);
+        bestEl.textContent = String(bestScore);
+      }
+
+      overlayTitle.textContent = "Column Full!";
+      overlayDesc.textContent = "Plan ahead so high tiles have room to merge.";
+      finalScoreEl.textContent = String(score);
+      finalMaxTileEl.textContent = String(highestTile);
+      finalBestEl.textContent = String(bestScore);
+      finalStats.style.display = "block";
+      startBtn.textContent = "Play Again";
+      overlay.classList.remove("hidden");
+      draw();
+    }
+
+    function dropInColumn(col) {
+      if (!isRunning || col < 0 || col >= COLS) return;
+      if (board[col].length >= ROWS) {
+        playTone(170, 120, 0.1, "sawtooth", 0.1);
+        return;
+      }
+
+      const val = nextValue;
+      if (val > highestTile) highestTile = val;
+      board[col].push(val);
+      playTone(300, 420, 0.08, "sine", 0.11);
+
+      resolveMergesInColumn(col, 0);
+
+      nextValue = pickNextTile();
+      updateHud();
+
+      if (checkGameOver()) {
+        endGame();
+        return;
+      }
+
+      draw();
+    }
+
+    function resetGame() {
+      try {
+        debugErr.style.display = "none";
+        resizeCanvas();
+        score = 0;
+        highestTile = 2;
+        nextValue = 2;
+        popups = [];
+        board = [];
+        for (let c = 0; c < COLS; c++) {
+          board.push([]);
+        }
+        // Start with 2 gentle starter tiles
+        board[1].push(2);
+        board[3].push(4);
+        highestTile = 4;
+        updateHud();
+        overlay.classList.add("hidden");
+        isRunning = true;
+        draw();
+      } catch (err) {
+        isRunning = false;
+        overlay.classList.remove("hidden");
+        showError(err && err.message ? err.message : String(err));
+      }
+    }
+
+    function drawRoundedBox(x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, "#0b1124");
+      bgGrad.addColorStop(1, "#070914");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const m = getBoardMetrics();
+
+      // Drop preview indicator above hovered column
+      if (isRunning && hoverCol >= 0 && hoverCol < COLS) {
+        const px = m.padX + hoverCol * (m.cellW + m.gap) + m.cellW / 2;
+        const py = m.startY - 22;
+        const pal = getTilePalette(nextValue);
+        ctx.save();
+        ctx.fillStyle = pal.bg;
+        drawRoundedBox(px - 22, py - 16, 44, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = pal.fg;
+        ctx.font = "900 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(nextValue), px, py);
+        ctx.restore();
+      }
+
+      // Draw columns & empty slots
+      for (let c = 0; c < COLS; c++) {
+        const cx = m.padX + c * (m.cellW + m.gap);
+
+        if (isRunning && c === hoverCol) {
+          ctx.fillStyle = "rgba(81, 207, 102, 0.08)";
+          drawRoundedBox(cx - 2, m.startY - 4, m.cellW + 4, (m.cellH + m.gap) * ROWS - m.gap + 8, 12);
+          ctx.fill();
+        }
+
+        for (let r = 0; r < ROWS; r++) {
+          const cy = m.startY + r * (m.cellH + m.gap);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+          ctx.lineWidth = 1;
+          drawRoundedBox(cx, cy, m.cellW, m.cellH, 10);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Draw placed tiles (index 0 = bottom row)
+        const stack = board[c] || [];
+        for (let idx = 0; idx < stack.length; idx++) {
+          const val = stack[idx];
+          const rowFromTop = ROWS - 1 - idx;
+          const ty = m.startY + rowFromTop * (m.cellH + m.gap);
+          const pal = getTilePalette(val);
+
+          ctx.save();
+          ctx.fillStyle = pal.bg;
+          drawRoundedBox(cx + 2, ty + 2, m.cellW - 4, m.cellH - 4, 10);
+          ctx.fill();
+
+          ctx.fillStyle = pal.fg;
+          const fontSize = val >= 1000 ? 15 : val >= 100 ? 17 : 20;
+          ctx.font = "900 " + fontSize + "px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(val), cx + m.cellW / 2, ty + m.cellH / 2 + 1);
+          ctx.restore();
+        }
+      }
+
+      // Floating merge popups
+      ctx.font = "900 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < popups.length; i++) {
+        const p = popups[i];
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Gentle popup animation loop when popups exist
+    let popupTimer = null;
+    function tickPopups() {
+      if (!popups.length) {
+        if (popupTimer) {
+          clearInterval(popupTimer);
+          popupTimer = null;
+        }
+        return;
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 1.2;
+        popups[i].life -= 0.04;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+      draw();
+    }
+
+    const origAddPopup = addPopup;
+    addPopup = function (x, y, text, color) {
+      origAddPopup(x, y, text, color);
+      if (!popupTimer) {
+        popupTimer = setInterval(tickPopups, 25);
+      }
+    };
+
+    function getColFromClientX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const m = getBoardMetrics();
+      for (let c = 0; c < COLS; c++) {
+        const cx = m.padX + c * (m.cellW + m.gap);
+        if (x >= cx - m.gap / 2 && x <= cx + m.cellW + m.gap / 2) {
+          return c;
+        }
+      }
+      return -1;
+    }
+
+    canvas.addEventListener("pointermove", function (e) {
+      if (!isRunning) return;
+      hoverCol = getColFromClientX(e.clientX);
+      draw();
+    });
+
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!isRunning) return;
+      const col = getColFromClientX(e.clientX);
+      hoverCol = col;
+      if (col >= 0) dropInColumn(col);
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key >= "1" && e.key <= "5" && isRunning) {
+        const col = parseInt(e.key, 10) - 1;
+        hoverCol = col;
+        dropInColumn(col);
+      } else if ((e.key === " " || e.key === "Enter") && !isRunning && !overlay.classList.contains("hidden")) {
+        resetGame();
+      }
+    });
+
+    startBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    resizeCanvas();
+    draw();
+  </script>
+</body>
+</html>
